@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="مصروفاتي">
+  <title>مصروفاتي</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <style>
+    :root{--bg:#f4f7f8;--card:#fff;--ink:#172b2b;--muted:#718080;--brand:#0f766e;--line:#e6eded;--red:#c2413b;--green:#087f5b}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif}
+    .wrap{max-width:620px;margin:auto;padding:env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom))}
+    header{padding:24px 4px 14px;display:flex;justify-content:space-between;align-items:center}
+    h1{font-size:25px;margin:0} .sub{font-size:13px;color:var(--muted);margin-top:5px}
+    .month{border:1px solid var(--line);background:white;border-radius:12px;padding:9px 10px;color:var(--ink)}
+    .hero{background:linear-gradient(135deg,#115e59,#0f766e);color:white;padding:21px;border-radius:22px;box-shadow:0 10px 24px #0f766e22}
+    .hero small{opacity:.8}.total{font-size:32px;font-weight:800;margin:8px 0 17px;letter-spacing:.2px}
+    .budgetline{height:8px;background:#ffffff40;border-radius:20px;overflow:hidden}.budgetfill{height:100%;background:#a7f3d0;width:0;border-radius:20px}
+    .budgetrow{display:flex;justify-content:space-between;font-size:12px;margin-top:9px;gap:8px}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+    .stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px}
+    .stat .label{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:19px;margin-top:7px}
+    .sectionhead{display:flex;justify-content:space-between;align-items:center;margin:22px 2px 10px}
+    .sectionhead h2{font-size:17px;margin:0}.link{border:0;background:none;color:var(--brand);font-weight:700;font-size:13px}
+    .add{width:100%;border:0;border-radius:15px;background:var(--brand);color:white;padding:15px;font-size:16px;font-weight:700;box-shadow:0 6px 14px #0f766e25}
+    .voice{width:100%;border:1px solid #b9ded7;border-radius:15px;background:#eaf6f3;color:#115e59;padding:14px;font-size:15px;font-weight:750;margin-top:10px}
+    .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px}.chip{white-space:nowrap;border:1px solid var(--line);background:white;border-radius:30px;padding:9px 13px;color:var(--ink);font:inherit;font-size:13px}
+    .expense{display:flex;align-items:center;gap:11px;padding:13px 0;border-bottom:1px solid var(--line)}
+    .expense:last-child{border-bottom:0}.emoji{width:42px;height:42px;display:grid;place-items:center;background:#edf7f5;border-radius:13px;font-size:20px}
+    .details{flex:1;min-width:0}.details b{display:block;font-size:14px}.details small{color:var(--muted);font-size:11px}
+    .amount{font-weight:750;white-space:nowrap;font-size:14px}.empty{text-align:center;padding:25px 8px;color:var(--muted);font-size:13px}
+    dialog{border:0;border-radius:22px;padding:0;width:min(92%,480px);box-shadow:0 20px 70px #0003}dialog::backdrop{background:#0b1b1bcc}
+    .modal{padding:20px}.modal h2{margin:0 0 16px;font-size:19px}
+    label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+    input,select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px;font:inherit;background:#fbfdfd;color:var(--ink)}
+    .actions{display:flex;gap:9px;margin-top:18px}.actions button{flex:1;padding:13px;border-radius:12px;border:0;font:inherit;font-weight:700}
+    .save{background:var(--brand);color:white}.cancel{background:#edf1f1;color:var(--ink)}
+    .secondary{background:white;border:1px solid var(--line);border-radius:13px;padding:12px;width:100%;margin-top:10px;text-align:right}
+    .danger{color:var(--red)}.footer{text-align:center;color:#91a0a0;font-size:11px;margin:22px 0 6px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>مصروفاتي</h1><div class="sub">تابع فلوسك… خطوة بخطوة</div></div>
+    <input class="month" id="month" type="month" aria-label="الشهر">
+  </header>
+  <section class="hero">
+    <small>مجموع مصاريف الشهر</small>
+    <div class="total" id="monthTotal">٠ د.ع</div>
+    <div class="budgetline"><div class="budgetfill" id="budgetFill"></div></div>
+    <div class="budgetrow"><span id="budgetText">الميزانية: غير محددة</span><span id="remainingText">المتبقي: —</span></div>
+  </section>
+  <section class="stats">
+    <div class="stat"><span class="label">مصروف اليوم</span><strong id="todayTotal">٠ د.ع</strong></div>
+    <div class="stat"><span class="label">عدد العمليات</span><strong id="countTotal">0</strong></div>
+  </section>
+  <button class="add" id="addBtn">＋ إضافة مصروف</button>
+  <button class="voice" id="voiceBtn">🎙️ سجّل مصروفاتك بالحچي</button>
+  <div class="sectionhead"><h2>إضافات سريعة</h2><span class="sub">اختَر حتى ما تكتب الاسم</span></div>
+  <div class="chips" id="quickChips">
+    <button class="chip" data-title="غداء" data-cat="طعام">🍽️ غداء</button>
+    <button class="chip" data-title="قهوة" data-cat="طعام">☕ قهوة</button>
+    <button class="chip" data-title="تكسي" data-cat="مواصلات">🚕 تكسي</button>
+    <button class="chip" data-title="بنزين" data-cat="مواصلات">⛽ بنزين</button>
+    <button class="chip" data-title="مشتريات" data-cat="تسوق">🛍️ مشتريات</button>
+    <button class="chip" data-title="ماء" data-cat="أخرى">💧 ماء</button>
+  </div>
+  <div class="sectionhead"><h2>الصرفيات</h2><button class="link" id="budgetBtn">تحديد الميزانية</button></div>
+  <section class="panel" id="expenseList"><div class="empty">ماكو صرفيات بهذا الشهر.<br>اضغط «إضافة مصروف» حتى تسجل أول عملية.</div></section>
+  <div class="footer">بياناتك محفوظة على هذا الجهاز فقط</div>
+</div>
+
+<dialog id="expenseDialog">
+  <form class="modal" id="expenseForm">
+    <h2 id="formTitle">إضافة مصروف</h2>
+    <input type="hidden" id="expenseId">
+    <label for="title">اسم المصروف</label><input id="title" maxlength="60" placeholder="مثلاً: غداء، بنزين…" required>
+    <label for="amount">المبلغ بالدينار العراقي</label><input id="amount" type="number" min="1" step="1" inputmode="numeric" placeholder="مثلاً: 15000" required>
+    <label for="category">التصنيف</label>
+    <select id="category">
+      <option value="طعام">🍽️ طعام</option><option value="مواصلات">🚗 مواصلات</option><option value="تسوق">🛍️ تسوق</option>
+      <option value="دراسة">📚 دراسة</option><option value="فواتير">🧾 فواتير</option><option value="صحة">💊 صحة</option><option value="ترفيه">🎮 ترفيه</option><option value="أخرى">📦 أخرى</option>
+    </select>
+    <label for="date">التاريخ</label><input id="date" type="date" required>
+    <div class="actions"><button class="cancel" type="button" id="cancelBtn">إلغاء</button><button class="save" type="submit">حفظ المصروف</button></div>
+    <button class="secondary danger" type="button" id="deleteBtn" hidden>حذف المصروف</button>
+  </form>
+</dialog>
+
+<dialog id="voiceDialog">
+  <div class="modal">
+    <h2>🎙️ سجّل مصروفاتك بالحچي</h2>
+    <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-top:-6px">اضغط تسجيل واحچي، مثلاً: «غداء ١٥ ألف، قهوة ٥ آلاف، تكسي ٣ آلاف».</p>
+    <button class="add" id="recordBtn" type="button">🎙️ ابدأ التسجيل</button>
+    <div id="voiceStatus" style="font-size:12px;color:var(--muted);margin:10px 0">إذا ما اشتغل التسجيل، تگدر تستخدم مايك لوحة مفاتيح الآيفون.</div>
+    <label for="transcript">النص اللي فهمه التطبيق</label>
+    <textarea id="transcript" rows="4" placeholder="راح يظهر كلامك هنا…"></textarea>
+    <div id="voicePreview" style="font-size:13px;line-height:1.8;margin-top:10px;color:var(--muted)"></div>
+    <div class="actions"><button class="cancel" type="button" id="voiceCancel">إغلاق</button><button class="save" type="button" id="voiceSave">مراجعة وحفظ</button></div>
+  </div>
+</dialog>
+
+<dialog id="budgetDialog">
+  <form class="modal" id="budgetForm">
+    <h2>الميزانية الشهرية</h2>
+    <label for="budgetAmount">حدد المبلغ بالدينار العراقي</label>
+    <input id="budgetAmount" type="number" min="0" step="1" inputmode="numeric" placeholder="مثلاً: 500000">
+    <div class="actions"><button class="cancel" type="button" id="budgetCancel">إلغاء</button><button class="save" type="submit">حفظ الميزانية</button></div>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const money = n => new Intl.NumberFormat('ar-IQ').format(Math.round(n||0)) + ' د.ع';
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+const monthNow = () => today().slice(0,7);
+let expenses = [];
+let budgets = {};
+try { expenses = JSON.parse(localStorage.getItem('masroofati_expenses') || '[]'); } catch(e) { expenses = []; }
+try { budgets = JSON.parse(localStorage.getItem('masroofati_budgets') || '{}'); } catch(e) { budgets = {}; }
+let selectedMonth = monthNow();
+$('month').value = selectedMonth;
+
+function persist(){
+  localStorage.setItem('masroofati_expenses',JSON.stringify(expenses));
+  localStorage.setItem('masroofati_budgets',JSON.stringify(budgets));
+}
+function icon(cat){
+  return ({'طعام':'🍽️','مواصلات':'🚗','تسوق':'🛍️','دراسة':'📚','فواتير':'🧾','صحة':'💊','ترفيه':'🎮','أخرى':'📦'})[cat]||'📦';
+}
+function render(){
+  const monthItems=expenses.filter(e=>e.date && e.date.startsWith(selectedMonth)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const total=monthItems.reduce((s,e)=>s+Number(e.amount||0),0);
+  const dayTotal=expenses.filter(e=>e.date===today()).reduce((s,e)=>s+Number(e.amount||0),0);
+  const budget=Number(budgets[selectedMonth]||0), remaining=budget-total;
+  $('monthTotal').textContent=money(total);
+  $('todayTotal').textContent=money(dayTotal);
+  $('countTotal').textContent=monthItems.length;
+  $('budgetText').textContent=budget?'الميزانية: '+money(budget):'الميزانية: غير محددة';
+  $('remainingText').textContent=budget?(remaining>=0?'المتبقي: ':'تجاوزت بـ ')+money(Math.abs(remaining)):'المتبقي: —';
+  $('budgetFill').style.width=budget?Math.min(100,total/budget*100)+'%':'0%';
+  $('budgetFill').style.background=total>budget?'#fecaca':'#a7f3d0';
+  $('expenseList').innerHTML='';
+  if(!monthItems.length){
+    $('expenseList').innerHTML='<div class="empty">ماكو صرفيات بهذا الشهر.<br>اضغط «إضافة مصروف» حتى تسجل أول عملية.</div>';
+    return;
+  }
+  monthItems.forEach(e=>{
+    const row=document.createElement('div');row.className='expense';
+    const emoji=document.createElement('div');emoji.className='emoji';emoji.textContent=icon(e.category);
+    const details=document.createElement('div');details.className='details';
+    const name=document.createElement('b');name.textContent=e.title;
+    const meta=document.createElement('small');meta.textContent=e.category+' · '+e.date;
+    details.append(name,meta);
+    const amount=document.createElement('div');amount.className='amount';amount.textContent=money(e.amount);
+    row.append(emoji,details,amount);
+    row.addEventListener('click',()=>openExpense(e));
+    $('expenseList').append(row);
+  });
+}
+function openExpense(e=null){
+  $('expenseForm').reset();
+  $('expenseId').value=e?.id||'';
+  $('formTitle').textContent=e?'تعديل المصروف':'إضافة مصروف';
+  $('title').value=e?.title||'';
+  $('amount').value=e?.amount||'';
+  $('category').value=e?.category||'طعام';
+  $('date').value=e?.date||today();
+  $('deleteBtn').hidden=!e;
+  $('expenseDialog').showModal();
+}
+$('addBtn').onclick=()=>openExpense();
+$('cancelBtn').onclick=()=>$('expenseDialog').close();
+$('month').onchange=()=>{selectedMonth=$('month').value||monthNow();render();};
+$('expenseForm').onsubmit=ev=>{
+  ev.preventDefault();
+  const id=Number($('expenseId').value);
+  const item={id:id||Date.now(),title:$('title').value.trim(),amount:Number($('amount').value),category:$('category').value,date:$('date').value};
+  if(!item.title||!Number.isFinite(item.amount)||item.amount<=0||!item.date)return;
+  if(id)expenses=expenses.map(e=>e.id===id?item:e);else expenses.push(item);
+  persist();$('expenseDialog').close();render();
+};
+$('deleteBtn').onclick=()=>{
+  const id=Number($('expenseId').value);
+  if(confirm('متأكد تريد تحذف هذا المصروف؟')){
+    expenses=expenses.filter(e=>e.id!==id);persist();$('expenseDialog').close();render();
+  }
+};
+$('budgetBtn').onclick=()=>{$('budgetAmount').value=budgets[selectedMonth]||'';$('budgetDialog').showModal();};
+$('budgetCancel').onclick=()=>$('budgetDialog').close();
+$('budgetForm').onsubmit=ev=>{
+  ev.preventDefault();
+  const n=Number($('budgetAmount').value);
+  if(n>0)budgets[selectedMonth]=n;else delete budgets[selectedMonth];
+  persist();$('budgetDialog').close();render();
+};
+
+// التسجيل الصوتي
+let recognition = null;
+const voiceDialog = $('voiceDialog');
+$('voiceBtn').onclick = () => {
+  $('transcript').value = '';
+  $('voicePreview').textContent = '';
+  $('voiceStatus').textContent = 'اضغط تسجيل واسمح للمتصفح باستخدام المايكروفون.';
+  voiceDialog.showModal();
+};
+$('voiceCancel').onclick = () => { if(recognition) recognition.stop(); voiceDialog.close(); };
+$('recordBtn').onclick = () => {
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!Speech) {
+    $('voiceStatus').textContent = 'التسجيل المباشر غير مدعوم بهذا المتصفح حالياً. اضغط داخل مربع النص واستخدم زر المايك في لوحة مفاتيح الآيفون للإملاء الصوتي.';
+    $('transcript').focus();
+    return;
+  }
+  try {
+    recognition = new Speech();
+    recognition.lang = 'ar-IQ';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    $('voiceStatus').textContent = '🎙️ أسمعك الآن… احچي عن مصروفاتك.';
+    recognition.onresult = event => {
+      let textOut = '';
+      for(let i=0;i<event.results.length;i++) textOut += event.results[i][0].transcript + ' ';
+      $('transcript').value = textOut.trim();
+      $('voicePreview').textContent = 'راجع النص قبل الحفظ حتى نتأكد من المبالغ.';
+    };
+    recognition.onerror = event => $('voiceStatus').textContent = 'ما تم التسجيل ('+event.error+'). جرّب مايك لوحة المفاتيح.';
+    recognition.onend = () => $('voiceStatus').textContent = 'انتهى التسجيل. تگدر تعدّل النص أو تسجل مرة ثانية.';
+    recognition.start();
+  } catch(e) {
+    $('voiceStatus').textContent = 'تعذر تشغيل المايك. استخدم الإملاء الصوتي من لوحة مفاتيح الآيفون.';
+  }
+};
+
+const spokenNumbers = {
+  'واحد':1,'واحدة':1,'واحده':1,'اثنين':2,'اثنان':2,'ثلاثة':3,'ثلاثه':3,'ثلاث':3,
+  'اربعة':4,'أربعة':4,'اربعه':4,'أربعه':4,'خمسة':5,'خمسه':5,'خمس':5,
+  'ستة':6,'سته':6,'ست':6,'سبعة':7,'سبعه':7,'سبع':7,'ثمانية':8,'ثمانيه':8,'ثمان':8,
+  'تسعة':9,'تسعه':9,'تسع':9,'عشرة':10,'عشره':10,'عشر':10,
+  'احدعش':11,'أحدعش':11,'اثنعش':12,'اثناش':12,'ثلاثعش':13,'اربعتعش':14,'أربعتعش':14,
+  'خمستعش':15,'ستعش':16,'سبعتعش':17,'ثمنتعش':18,'تسعتعش':19,'عشرين':20,'ثلاثين':30,
+  'اربعين':40,'أربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'ثمانين':80,'تسعين':90,
+  'مية':100,'مئة':100,'مائه':100,'ميتين':200,'ثلاثمية':300,'اربعمية':400,'أربعمية':400,
+  'خمسمية':500,'ستمئة':600,'سبعمية':700,'ثمانمية':800,'تسعمية':900,'الف':1000,'ألف':1000
+};
+function parseAmount(part) {
+  const normalized = part.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٬/g,'').replace(/,/g,'');
+  const digit = normalized.match(/(\d+(?:\.\d+)?)\s*(الف|ألف|آلاف|الاف|آلاف)?/);
+  if(digit) {
+    let n = Number(digit[1]);
+    if(digit[2]) n *= 1000;
+    return {amount:n, token:digit[0]};
+  }
+  const words = normalized.split(/\s+/);
+  for(let i=0;i<words.length;i++) {
+    const w = words[i].replace(/[،.]/g,'');
+    if(spokenNumbers[w]) {
+      let n = spokenNumbers[w];
+      const next = words[i+1] || '';
+      if(['الف','ألف','آلاف','الاف'].includes(next)) n *= 1000;
+      else if(['مية','مئة'].includes(next)) n *= 100;
+      return {amount:n, token:w+(next?' '+next:'')};
+    }
+  }
+  return null;
+}
+function categoryFor(text) {
+  if(/بنزين|تكسي|تاكسي|سيارة|نقل|كراج/.test(text)) return 'مواصلات';
+  if(/غداء|عشاء|فطور|مطعم|قهوة|ماء|أكل|اكل|عصير/.test(text)) return 'طعام';
+  if(/ملابس|سوق|شراء|مشتريات/.test(text)) return 'تسوق';
+  if(/جامعة|كتاب|قرطاسية|دراسة/.test(text)) return 'دراسة';
+  if(/دواء|صيدلية|طبيب/.test(text)) return 'صحة';
+  if(/فاتورة|كهرباء|إنترنت|انترنت/.test(text)) return 'فواتير';
+  return 'أخرى';
+}
+function parseVoiceEntries(raw) {
+  const chunks = raw.split(/[،,؛;\n]+|(?:\s+ثم\s+)|(?:\s+وبعدها\s+)/).map(x=>x.trim()).filter(Boolean);
+  const parsed=[];
+  for(const chunk of chunks) {
+    const found=parseAmount(chunk);
+    if(!found || found.amount<=0) continue;
+    let title=chunk.replace(found.token,' ').replace(/^(صرفت|دفعت|اشتريت|اليوم|أمس|امس|وبـ|و)/,'').replace(/\b(دينار|ديناراً|دنانير)\b/g,'').trim();
+    title=title.replace(/\s+/g,' ');
+    if(!title) title='مصروف';
+    parsed.push({title,amount:found.amount,category:categoryFor(title),date:today()});
+  }
+  return parsed;
+}
+$('transcript').addEventListener('input',()=>{
+  const list=parseVoiceEntries($('transcript').value);
+  $('voicePreview').textContent=list.length
+    ? list.map(x=>`${x.title}: ${money(x.amount)}`).join('  |  ')
+    : 'اكتب المبلغ مع اسم المصروف، مثال: غداء ١٥ ألف';
+});
+$('voiceSave').onclick=()=>{
+  const items=parseVoiceEntries($('transcript').value);
+  if(!items.length){
+    $('voiceStatus').textContent='ما قدرت أستخرج مبلغ واضح. اكتب المبلغ بالأرقام أو بالكلمات مثل ١٥ ألف.';
+    return;
+  }
+  const summary=items.map(x=>x.title+' — '+money(x.amount)).join('\n');
+  if(!confirm('راح تنضاف المصروفات التالية:\n'+summary+'\n\nتأكيد؟')) return;
+  items.forEach(x=>expenses.push({...x,id:Date.now()+Math.random()}));
+  persist();selectedMonth=monthNow();$('month').value=selectedMonth;render();voiceDialog.close();
+};
+$('quickChips').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-title]');
+  if(!b)return;
+  openExpense();$('title').value=b.dataset.title;$('category').value=b.dataset.cat;
+});
+
+// تسجيل Service Worker بعد تحميل الصفحة؛ لا يؤثر على عمل الأزرار إذا فشل
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+render();
+</script>
+</body>
+</html>
